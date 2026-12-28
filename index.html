@@ -906,19 +906,29 @@ const MCH=[[48,52,55],[43,47,50],[45,48,52],[41,45,48]],MLEAD=[72,74,76,79,76,74
 function muNode(){if(!MU.g){MU.f=AC.createBiquadFilter();MU.f.type='lowpass';MU.f.frequency.value=8000;MU.g=AC.createGain();MU.g.gain.value=.9;MU.g.connect(MU.f);MU.f.connect(master)}}
 function mnote(f,d,v,type,at,dst){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,at);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.01);g.gain.exponentialRampToValueAtTime(.0005,at+d);o.connect(g);g.connect(dst);o.start(at);o.stop(at+d+.05)}
 function mhit(d,f,v,ft,at,dst){if(!NB)noise(.001,100,0);const sN=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();sN.buffer=NB;fl.type=ft;fl.frequency.value=f;g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0005,at+d);sN.connect(fl);fl.connect(g);g.connect(dst);sN.start(at);sN.stop(at+d+.02)}
-function musicTick(){if(!AC||paused)return;let tense=false,work=false,chant=false;
- if(cur==='office'&&O&&O.kind==='lv'&&O.phase==='play'){const L=O.lv;tense=!!(L.ms&&L.ms.k!=='report'&&L.ms.t/L.ms.d>.6);work=O.screen==='work'||O.pending==='work';chant=!!(L.ms&&L.ms.k==='chant')}
- else if(cur==='medley'&&M&&!M.over&&!(M.freeze>0)){tense=M.c3?!!(M.r&&!M.r.done&&M.r.time<6):(!!(M.qz&&M.qz.t/M.qz.d>.5)||M.time<15);chant=!!M.chant}else return;
- muNode();const now=AC.currentTime,bpm=tense?138:(cur==='medley'?124:116),sp=60/bpm/2;MU.g.gain.setTargetAtTime(work?.18:.9,now,.08);MU.f.frequency.setTargetAtTime(work?700:8000,now,.08);
+const MSTY={
+ hub:{bpm:96,ch:[[48,52,55],[45,48,52],[41,45,48],[43,47,50]],ld:[76,0,79,0,81,0,79,76,74,0,76,0,72,0,0,0,76,0,79,0,84,0,81,79,76,0,74,0,72,0,0,0],lw:'sine',lv:.08,dr:1,arp:'triangle',av:.03},
+ office:{bpm:112,ch:[[45,48,52],[41,45,48],[43,47,50],[40,44,47]],ld:[69,0,0,72,0,71,0,0,69,0,0,0,64,0,0,0,69,0,0,72,0,74,0,72,71,0,0,0,68,0,0,0],lw:'square',lv:.035,dr:1.5,arp:'triangle',av:.025,stac:1},
+ run:{bpm:146,ch:[[50,54,57],[47,50,54],[43,47,50],[45,49,52]],ld:[74,76,78,81,0,78,81,0,83,81,78,76,78,0,74,0,74,76,78,81,0,83,85,0,86,85,83,81,78,0,0,0],lw:'square',lv:.04,dr:2,arp:'square',av:.03},
+ concert:{bpm:124,ch:MCH,ld:MLEAD,lw:'triangle',lv:.07,dr:2,arp:'square',av:.035},
+ lv:{bpm:116,ch:MCH,ld:MLEAD,lw:'triangle',lv:.07,dr:2,arp:'square',av:.035},
+ calm:{bpm:80,ch:[[48,52,55],[52,55,59],[45,48,52],[41,45,48]],ld:[72,0,0,76,0,0,79,0,77,0,76,0,74,0,0,0,72,0,0,76,0,0,79,0,81,0,79,0,76,0,0,0],lw:'sine',lv:.08,dr:.3,arp:'triangle',av:.04}};
+function musicTick(){if(!AC||paused)return;let tense=false,work=false,chant=false,mode='hub';
+ if(!$('ov').hidden)mode='calm';
+ else if(cur==='office'&&O&&O.kind==='lv'&&O.phase==='play'){mode='lv';const L=O.lv;tense=!!(L.ms&&L.ms.k!=='report'&&L.ms.t/L.ms.d>.6);work=O.screen==='work'||O.pending==='work';chant=!!(L.ms&&L.ms.k==='chant')}
+ else if(cur==='office'&&O){mode='office';work=O.screen==='work'||O.pending==='work';tense=!!(O.boss&&O.boss.st!=='idle')||O.t>DAY-12}
+ else if(cur==='medley'&&M){if(M.over)mode='calm';else{mode='concert';if(M.freeze>0)work=true;tense=M.c3?!!(M.r&&!M.r.done&&M.r.time<6):(!!(M.qz&&M.qz.t/M.qz.d>.5)||M.time<15);chant=!!M.chant}}
+ else if(cur==='push'&&P){mode='run';tense=P.time<10}
+ const Y=MSTY[mode];muNode();const now=AC.currentTime,bpm=Y.bpm*(tense?1.1:1),sp=60/bpm/2;MU.g.gain.setTargetAtTime(work?.18:mode==='calm'?.75:.9,now,.08);MU.f.frequency.setTargetAtTime(work?700:8000,now,.08);
  if(MU.next<now-.2)MU.next=now+.05;
- while(MU.next<now+.15){const t=MU.next,st=MU.step%32,bar=Math.floor(MU.step/8)%4,ch=MCH[bar],D=MU.g;
-  if(st%4===0){mnote(150,.18,.5,'sine',t,D);mnote(55,.2,.35,'sine',t,D);MU.lastKick=t;MU.kickP=sp*4}
-  if(st%8===4)mhit(.16,1800,.35,'bandpass',t,D);
-  mhit(.04,7000,st%2?.06:.1,'highpass',t,D);
-  if(st%2===0)mnote(mf(ch[0]-12),sp*1.8,.13,'triangle',t,D);
-  mnote(mf(ch[st%3]+12),sp*.9,.035,'square',t,D);
-  const ln=MLEAD[st];if(ln)mnote(mf(ln),sp*1.6,.07,'triangle',t,D);
-  if(chant&&st%4===0)mhit(.12,1200,.25,'bandpass',t+.0,D);
+ while(MU.next<now+.15){const t=MU.next,st=MU.step%32,bar=Math.floor(MU.step/8)%4,ch=Y.ch[bar],D=MU.g,dr=Y.dr;
+  if(dr>=1.5?st%4===0:dr>=1?st%8===0:st%16===0){mnote(150,.18,.5*Math.min(1,dr),'sine',t,D);mnote(55,.2,.35*Math.min(1,dr),'sine',t,D);MU.lastKick=t;MU.kickP=sp*4}
+  if(dr>=1&&st%8===4)mhit(.16,1800,dr>=2?.35:.18,'bandpass',t,D);
+  if(dr>=1)mhit(.04,7000,(st%2?.05:.08)*Math.min(1,dr/1.5),'highpass',t,D);
+  if(Y.stac){if(st%2===0)mnote(mf(ch[0]-12),sp*.6,.14,'triangle',t,D)}else if(st%2===0)mnote(mf(ch[0]-12),sp*1.8,.13,'triangle',t,D);
+  if(mode==='calm'||mode==='hub')mnote(mf(ch[st%3]+12),sp*1.6,Y.av,Y.arp,t,D);else mnote(mf(ch[st%3]+12),sp*.9,Y.av,Y.arp,t,D);
+  const ln=Y.ld[st];if(ln)mnote(mf(ln),sp*(mode==='calm'?3:1.6),Y.lv,Y.lw,t,D);
+  if(chant&&st%4===0)mhit(.12,1200,.25,'bandpass',t,D);
   if(tense&&st%2===0)mnote(1500,.04,.05,'square',t,D);
   MU.next+=sp;MU.step++}}
 function lvStress(d){const L=O&&O.lv;if(!L)return;L.stress=clamp(L.stress+d,0,100);floatOn($('stress'),(d>0?'壓力 +':'壓力 ')+d,d>0?'#ff3b5c':'#4cd38a')}
@@ -1491,7 +1501,9 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 
 /* ---------- loop ---------- */
 let last=0;
+document.addEventListener('pointerdown',()=>{try{A();if(AC&&AC.state==='suspended')AC.resume()}catch(_){}},{capture:true,passive:true});
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ try{musicTick()}catch(_){}
  if(!paused&&$('ov').hidden){if(cur==='office'&&O)updOffice(dt);else if(cur==='stage'&&R)updStage();else if(cur==='collect'&&C)updCollect(dt);else if(cur==='push'&&P)updPush(dt);else if(cur==='medley'&&M)updMedley(dt)}
  else if(cur==='stage'&&R&&!paused)updStage();
  if(cur==='office'&&O)rendOffice();else if(cur==='stage')drawStage();else if(cur==='collect')drawCollect();else if(cur==='push')drawPush();else if(cur==='medley')drawMedley();
