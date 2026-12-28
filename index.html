@@ -861,7 +861,7 @@ function tkPenalty(n){const k=O.tk;if(!k||k.st==='done')return;tkStress(14+n*2);
 function qBack(n,why){const k=O.tk;tkStress(7);k.q+=n;if(k.q>k.q0)k.q0=k.q;monMsg(why);sfx.bad();SAD();tkRender()}
 function qJump(n,why){const k=O.tk;k.q=Math.max(1,k.q-n);O.score+=60;monMsg(why);sfx.coin();tkRender()}
 const QKINDS=['still','trap','cap','vip','quit','crash','scalp'];
-function spawnEv(){const k=O.tk,kind=pick(QKINDS.filter(q=>q!==k.lastEv&&!(q==='crash'&&(O.t<8||(k.crashN||0)>=2))&&!(q==='scalp'&&k.scalped)));if(kind==='crash')k.crashN=(k.crashN||0)+1;if(kind==='scalp')k.scalped=1;k.lastEv=kind;const e=$('tkEv');e.innerHTML='';e.hidden=false;
+function spawnEv(){const k=O.tk;if(k.vipNext==null)k.vipNext=rand(12,22);const kind=pick(QKINDS.filter(q=>q!==k.lastEv&&!(q==='vip'&&(O.t<k.vipNext||Math.random()<.5))&&!(q==='crash'&&(O.t<8||(k.crashN||0)>=2))&&!(q==='scalp'&&k.scalped)));if(kind==='crash')k.crashN=(k.crashN||0)+1;if(kind==='scalp')k.scalped=1;k.lastEv=kind;const e=$('tkEv');e.innerHTML='';e.hidden=false;
  const mk=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  const btn=(txt,cls,fn)=>{const b=mk('button',cls,txt);b.addEventListener('pointerdown',ev=>{ev.preventDefault();if(!canFan()||k.ev!==E)return;A();fn(b)});return b};
  const E={kind,t:0};k.ev=E;
@@ -871,7 +871,7 @@ function spawnEv(){const k=O.tk,kind=pick(QKINDS.filter(q=>q!==k.lastEv&&!(q==='
  else if(kind==='cap'){E.d=5.5;e.className='modal';const m=mk('div','tkm');m.append(mk('p',null,'驗證：點出所有紫色手燈'));const g=mk('div','capg');const cols=['#b67cff','#ff6aa3','#5ab8ff','#ffd34a'];let need=4+Math.floor(Math.random()*2);const arr=Array.from({length:9},(_,i)=>i<need);arr.sort(()=>Math.random()-.5);E.left=need;
   arr.forEach(p=>{const b=btn('','capc',bb=>{if(bb.dataset.done)return;if(p){bb.dataset.done=1;bb.style.opacity=.35;E.left--;tone(900,1200,.05,.05,'triangle');if(E.left<=0){clearEv();qJump(350,'驗證成功！往前跳')}}else{clearEv();qBack(500,'點錯了，驗證失敗')}});const c=p?cols[0]:pick(cols.slice(1));b.style.setProperty('--c',c);g.append(b)});m.append(g);e.append(m)}
  else if(kind==='scalp'){E.d=3.5;e.className='float';const b=btn('黃牛私訊：搖滾區原價轉讓，點我馬上給你','trapb',()=>{clearEv();qBack(1100,'是詐騙！還害你被踢出隊伍');SAD()});b.style.background='#2fa58a';b.style.color='#fff';b.style.left=rand(4,30)+'%';b.style.top=rand(10,55)+'%';e.append(b)}
- else if(kind==='vip'){E.d=2;e.className='float';const b=btn('VIP 插隊券','vipb',()=>{clearEv();hoyo(true);qJump(600,'撿到 VIP 插隊券！')});b.style.top=rand(15,60)+'%';e.append(b)}
+ else if(kind==='vip'){k.vipNext=O.t+rand(18,35);E.d=2;e.className='float';const b=btn('VIP 插隊券','vipb',()=>{clearEv();hoyo(true);qJump(600,'撿到 VIP 插隊券！')});b.style.top=rand(15,60)+'%';e.append(b)}
  else if(kind==='quit'){E.d=2.3;e.className='modal';const m=mk('div','tkm');m.append(mk('p',null,'要放棄排隊嗎？'),mk('small',null,'2 秒沒回應視為放棄'));const row=mk('div','qrow');const a=btn('放棄排隊','qb',()=>{clearEv();qBack(900,'按到放棄了……')}),b=btn('繼續排隊','qb',()=>{clearEv();O.score+=40;monMsg('繼續排！')});if(Math.random()<.5)row.append(a,b);else row.append(b,a);m.append(row);e.append(m)}
  sfx.pop()}
 function evTimeout(){const k=O.tk,E=k.ev;clearEv();
