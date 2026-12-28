@@ -681,7 +681,7 @@ function renderHub(){
   return `<button class="ven ${u?'':'lock'} ${done?'done':''}" data-k="${k}" style="--c1:${bg[0]};--c2:${bg[1]}">${ICON[k]}<div><h3><small>${v.p}</small>${v.n}</h3><p>${v.d}</p></div><span class="bst">${!u?'未解鎖':done?'已過關':'挑戰'}${save.best[k]?'<br>最佳 '+fmt(save.best[k]):''}</span></button>`}).join('');
  const cs=save.cards||[],nm=MEM.filter(m=>cs.includes(m[0])).length,nb=BOSSV.filter(v=>cs.includes(v[0])).length;$('aCount').textContent=`成員 ${nm}/7・組長 ${nb}/7`;$('aList').innerHTML=MEM.map(m=>cs.includes(m[0])?cardHTML(m[0]):'<div class="pcd no">?</div>').join('')+'<p class="ahint" style="grid-column:1/-1;margin:6px 0 0">組長應援照（貼圖風）</p>'+BOSSV.map(v=>cs.includes(v[0])?bossCardHTML(v):'<div class="pcd no" style="font-size:14px">組長<br>?</div>').join('');$('bEnd').hidden=nm<7;
  $('tCount').textContent=`${save.titles.length} / ${TITLES.length}`;
- $('tList').innerHTML=TITLES.map(t=>{const on=save.titles.includes(t[0]);return t[3]&&!on?'<div><b>？？？</b>隱藏彩蛋</div>':`<div class="${on?'on':''}"><b>${t[1]}</b>${t[2]}</div>`}).join('');
+ $('tList').innerHTML=TITLES.map(t=>{const on=save.titles.includes(t[0]);return on?`<div class="on"><b>${t[1]}</b>${t[2]}</div>`:t[3]?'<div><b>？？？？</b>隱藏彩蛋，自己找找看</div>':`<div><b>？？？？</b>${t[2]}</div>`}).join('');
 }
 $('bEnd').addEventListener('click',showEnding);
 $('road').addEventListener('click',e=>{const b=e.target.closest('.ven');if(!b)return;A();const k=b.dataset.k;
